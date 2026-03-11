@@ -1,0 +1,73 @@
+SELECT *
+FROM claims
+LIMIT 10
+
+-- GLOBAL METRICS
+
+-- Claim frequency: number of claims per policy
+SELECT
+  COUNT(claim_id)*1.0/COUNT(DISTINCT policy_id) AS claim_frequency
+FROM claims
+/* There is an average of 3 claims per policy */
+
+-- Claim severity: average cost per claim
+SELECT
+  AVG(payout_amount) AS claim_severity
+FROM claims
+WHERE claim_status = 'Closed'
+/* The average payout amount on closed claims is $4,866. */
+
+-- Claim cycle time: average days to resolve a claim
+SELECT
+  AVG(close_date - claim_date) AS claim_cycle_time
+FROM claims
+WHERE claim_status = 'Closed'
+/* The average time to close a claim is 47 days. */
+
+-- Loss ratio: payout amount divided by premium amount
+SELECT
+  SUM(payout_amount)/SUM(premium_amount) AS loss_ratio
+FROM claims
+/* The average loss ratio is 388%. */
+
+
+
+-- SEGMENTED METRICS
+
+-- Claim frequency by policy type
+SELECT
+  policy_type,
+  COUNT(*) AS total_claims
+FROM claims
+GROUP BY policy_type
+ORDER BY total_claims DESC;
+/* Claims most commonly occur with auto policies, followed by home and then renters. */
+
+-- Claim severity by policy type
+SELECT
+  policy_type,
+  AVG(payout_amount) AS claim_severity
+FROM claims
+WHERE claim_status = 'Closed'
+GROUP BY policy_type
+ORDER BY claim_severity DESC
+/* All policies have similar claim severity with an average payout amount around $4,900 */
+
+-- Claim cycle time by state
+SELECT
+  state,
+  AVG(close_date - claim_date) AS avg_cycle_time
+FROM claims
+WHERE claim_status = 'Closed'
+GROUP BY state
+ORDER BY avg_cycle_time DESC
+/* California has the longest average claim cycle time, whereas Illinois has the shortest. */
+
+-- Monthly claim count
+SELECT
+  DATE_TRUNC('month', claim_date) AS month,
+  COUNT(*) AS claims
+FROM claims
+GROUP BY 1
+ORDER BY 1
+/* Most claims occurred in June and the least claims occurred in January. */
